@@ -1,0 +1,962 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>BINARY — FLUID MOTION / V3.2</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        background: #030610;
+        color: #e7f5ff;
+        font:
+          13px/1.5 system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+      }
+      body {
+        overflow: hidden;
+      }
+      #root {
+        position: relative;
+        width: 100vw;
+        height: 100dvh;
+        min-height: 420px;
+        overflow: hidden;
+        background: #030711;
+      }
+      canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+        cursor: grab;
+      }
+      #shade {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(
+          ellipse at 50% 48%,
+          transparent 22%,
+          rgba(2, 4, 12, 0.48) 83%,
+          rgba(2, 4, 12, 0.86)
+        );
+      }
+      header {
+        position: absolute;
+        top: clamp(16px, 4vw, 34px);
+        left: clamp(18px, 5vw, 60px);
+        pointer-events: none;
+      }
+      header small {
+        display: block;
+        font:
+          10px/1.8 ui-monospace,
+          Consolas,
+          monospace;
+        letter-spacing: 0.25em;
+        color: #7cccd2;
+      }
+      h1 {
+        font-size: clamp(42px, 8vw, 96px);
+        letter-spacing: -0.09em;
+        line-height: 1;
+        margin: 5px 0 8px;
+        font-weight: 780;
+      }
+      h1 em {
+        color: #90e9dc;
+        font-style: normal;
+      }
+      header p {
+        font-size: 10px;
+        letter-spacing: 0.22em;
+        color: #a3bbca;
+        margin: 0;
+      }
+      #stats {
+        position: absolute;
+        right: clamp(16px, 4vw, 38px);
+        top: clamp(20px, 4vw, 35px);
+        text-align: right;
+        font:
+          11px/1.9 ui-monospace,
+          monospace;
+        color: #a0c3d0;
+        pointer-events: none;
+      }
+      #stats strong {
+        color: #94f1db;
+      }
+      #center {
+        position: absolute;
+        left: 50%;
+        top: 47%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        pointer-events: none;
+        opacity: 0.95;
+        text-shadow: 0 2px 20px #001;
+      }
+      #center .symbol {
+        font-size: 36px;
+        color: #98eedd;
+      }
+      #center p {
+        white-space: nowrap;
+        font-size: 12px;
+        color: #b4cddd;
+        margin: 4px;
+      }
+      #center small {
+        font-size: 10px;
+        color: #8fa4b6;
+      }
+      .hidden {
+        display: none !important;
+      }
+      #panel {
+        position: absolute;
+        bottom: clamp(10px, 2vw, 22px);
+        left: clamp(9px, 3vw, 28px);
+        right: clamp(9px, 3vw, 28px);
+        border-radius: 16px;
+        background: #071323ed;
+        border: 1px solid #4b6e7959;
+        box-shadow: 0 12px 55px #0008;
+        backdrop-filter: blur(20px);
+        padding: 15px 18px;
+      }
+      #topline {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 3px 10px;
+        color: #bed3de;
+        font-size: 11px;
+      }
+      #led {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #8cf3dc;
+        box-shadow: 0 0 12px #87ffde;
+      }
+      #track {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      #freq {
+        display: flex;
+        margin-left: auto;
+        gap: 6px;
+      }
+      #freq b {
+        width: 32px;
+        height: 5px;
+        border-radius: 4px;
+        background: #253e4b;
+        display: inline-block;
+        overflow: hidden;
+      }
+      #freq i {
+        display: block;
+        height: 100%;
+        width: 8%;
+        background: #89e8df;
+        transition: width 0.08s;
+      }
+      .ctl {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      button,
+      select {
+        font: 11px system-ui;
+        border: 1px solid #4b7280;
+        background: #13293a;
+        color: #d9f6fd;
+        border-radius: 7px;
+        padding: 9px 12px;
+        cursor: pointer;
+      }
+      button:hover,
+      select:hover {
+        background: #244354;
+      }
+      button.active {
+        border-color: #8ff1dd;
+        color: #9df3e0;
+      }
+      button.primary {
+        background: #9af0d9;
+        color: #082c30;
+        border-color: #9af0d9;
+        font-weight: 700;
+      }
+      #controlRight {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      #notice {
+        color: #9bb3bd;
+        font:
+          10px ui-monospace,
+          monospace;
+        margin-top: 10px;
+      }
+      #progress {
+        position: relative;
+        height: 4px;
+        background: #20333f;
+        border-radius: 4px;
+        margin-top: 10px;
+        cursor: pointer;
+        overflow: hidden;
+      }
+      #progress div {
+        height: 100%;
+        background: #8beada;
+        width: 0;
+      }
+      #progress:has(+ span) {
+        display: block;
+      }
+      #legend {
+        position: absolute;
+        left: clamp(18px, 5vw, 60px);
+        bottom: 175px;
+        max-width: 360px;
+        font-size: 10px;
+        color: #8ba7b3;
+        pointer-events: none;
+        letter-spacing: 0.07em;
+      }
+      #legend strong {
+        color: #a0e9dc;
+      }
+      @media (max-width: 650px) {
+        #stats {
+          font-size: 9px;
+          top: 22px;
+        }
+        header p {
+          max-width: 260px;
+          font-size: 8px;
+        }
+        #panel {
+          padding: 10px;
+        }
+        button,
+        select {
+          padding: 7px 9px;
+          font-size: 10px;
+        }
+        #controlRight {
+          margin-left: 0;
+        }
+        #legend {
+          bottom: 220px;
+        }
+        #topline {
+          padding-bottom: 8px;
+        }
+        #stats .small {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <canvas id="view"></canvas>
+      <div id="shade"></div>
+      <header>
+        <small>AN AUDIOVISUAL EXPERIMENT / 2015—2026</small>
+        <h1>BINARY<em>.</em></h1>
+        <p>MUSIC BECOMES A LIVING LANGUAGE</p>
+      </header>
+      <div id="stats">
+        LIVE ANALYSIS <strong id="live">IDLE</strong><br /><span id="mood"
+          >STATE : SILENCE</span
+        ><br /><span id="formation">FORMATION : DRIFT</span><br /><span
+          class="small"
+          id="metrics"
+          >ENERGY 00 / ONSET 00</span
+        >
+      </div>
+      <div id="center">
+        <div class="symbol">0 ∞ 1</div>
+        <p>从 0 和 1，生成一整个音乐宇宙</p>
+        <small>选择演示声景，或上传自己的音乐</small>
+      </div>
+      <div id="legend">
+        音乐不是改变一个参数，<strong>而是改变世界的规则。</strong><br />静谧 ·
+        漂移 · 爆发 · 回落 / 自适应编队
+      </div>
+      <div id="panel">
+        <div id="topline">
+          <span id="led"></span
+          ><span id="track">BINARY / GENERATIVE AUDIOVISUAL SYSTEM</span
+          ><span id="freq"
+            ><b><i id="bar0"></i></b><b><i id="bar1"></i></b
+            ><b><i id="bar2"></i></b
+          ></span>
+        </div>
+        <div class="ctl">
+          <button
+            type="button"
+            data-language-toggle
+            lang="zh-CN"
+            aria-label="切换到中文"
+          >
+            中文</button
+          ><button id="demo" class="primary">▶ 演示声景</button
+          ><button id="choose">♫ 选择音乐</button
+          ><input type="file" accept="audio/*" id="file" hidden /><button
+            id="pause"
+          >
+            Ⅱ 暂停</button
+          ><button id="mode" class="active">音乐叙事 ✓</button
+          ><button id="look">视觉：晶体</button
+          ><button id="orbit">自动镜头 ✓</button
+          ><button id="snapshot">保存画面</button>
+          <div id="controlRight">
+            <select id="formationSelect" aria-label="编队">
+              <option value="auto">编队：自动</option>
+              <option value="drift">漂浮</option>
+              <option value="ring">星环</option>
+              <option value="helix">双螺旋</option>
+              <option value="burst">爆发</option>
+            </select>
+          </div>
+        </div>
+        <div id="progress"><div id="progressFill"></div></div>
+        <div id="notice">
+          V3.3 播放修复 · 示例声景和 MP3 均可暂停继续 ｜ 拖动旋转视角
+        </div>
+      </div>
+    </div>
+    <script>
+      (() => {
+        "use strict";
+        const $ = id => document.getElementById(id),
+          canvas = $("view"),
+          ctx = canvas.getContext("2d", { alpha: false }),
+          root = $("root");
+        let W = 900,
+          H = 650,
+          dpr = 1,
+          T = 0,
+          tm = 0,
+          dt = 1,
+          playing = false,
+          demo = false,
+          autoCamera = true,
+          story = true,
+          glassy = true,
+          rx = 0.06,
+          ry = 0.04,
+          drag = null;
+        let audio = null,
+          analyser = null,
+          data = null,
+          timeData = null,
+          element = null,
+          mediaNode = null,
+          demoTimer = null,
+          step = 0,
+          objectURL = null,
+          pausedSource = null;
+        let bass = 0,
+          mids = 0,
+          treble = 0,
+          energy = 0.1,
+          prevEnergy = 0.1,
+          flux = 0,
+          beat = 0,
+          beatHold = 0,
+          history = 0.1,
+          volumeEnv = 0,
+          lowPrevious = 0,
+          beatAverage = 0,
+          segment = "静谧",
+          segmentAt = 0,
+          activeFormation = "drift",
+          speed = 0,
+          videoSeed = 0;
+        const N = 110,
+          objects = [],
+          rnd = (a, b) => a + Math.random() * (b - a),
+          clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
+          mix = (a, b, t) => a + (b - a) * t;
+        for (let i = 0; i < N; i++) {
+          objects.push({
+            id: i,
+            x: rnd(-1000, 1000),
+            y: rnd(-650, 650),
+            z: rnd(330, 3100),
+            size: rnd(22, 72),
+            angle: rnd(0, 6.28),
+            spin: rnd(-0.015, 0.015),
+            digit: i % 3 === 0 ? 0 : 1,
+            phase: rnd(0, 6.28),
+            noise: rnd(0.5, 1.5),
+          });
+        }
+        function resize() {
+          const r = root.getBoundingClientRect();
+          W = Math.max(100, r.width);
+          H = Math.max(300, r.height);
+          dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+          canvas.width = Math.floor(W * dpr);
+          canvas.height = Math.floor(H * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        new ResizeObserver(resize).observe(root);
+        resize();
+        function project(x, y, z) {
+          let c = Math.cos(ry),
+            s = Math.sin(ry),
+            a = Math.cos(rx),
+            b = Math.sin(rx);
+          let xx = x * c - z * s,
+            zz = x * s + z * c,
+            yy = y * a - zz * b;
+          zz = y * b + zz * a;
+          const k = 650 / (Math.max(150, zz) + 210);
+          return [W * 0.5 + xx * k, H * 0.45 + yy * k, k];
+        }
+        const outline1 = [
+          [-0.36, -0.57],
+          [-0.02, -0.9],
+          [0.23, -0.9],
+          [0.23, 0.62],
+          [0.52, 0.62],
+          [0.52, 0.9],
+          [-0.48, 0.9],
+          [-0.48, 0.62],
+          [-0.15, 0.62],
+          [-0.15, -0.39],
+          [-0.36, -0.23],
+        ];
+        const circle = (r, n = 16) =>
+          Array.from({ length: n }, (_, i) => [
+            Math.sin((i * Math.PI * 2) / n) * r,
+            Math.cos((i * Math.PI * 2) / n) * r * 1.24,
+          ]);
+        const zeroOuter = circle(0.66, 18),
+          zeroInner = circle(0.29, 18);
+        function renderDigit(o) {
+          const z = o.z,
+            S = o.size * (1 + 0.65 * beat + 0.32 * volumeEnv),
+            a = o.angle + T * o.spin * (playing ? 1.5 : 0.6),
+            ca = Math.cos(a),
+            sa = Math.sin(a),
+            tilt = Math.sin(a * 0.67 + o.phase) * 0.32;
+          const rgb = glassy ? [130, 244, 222] : [232, 170, 255],
+            C = rgb.join(","),
+            fade = clamp((3300 - z) / 2400, 0.06, 0.85),
+            light = clamp(0.65 + energy * 0.8, 0.65, 1.35);
+          const P = (x, y, d) => {
+            let xx = x * ca + d * sa,
+              zz = d * ca - x * sa,
+              yy = y * Math.cos(tilt) - zz * Math.sin(tilt),
+              vz = y * Math.sin(tilt) + zz * Math.cos(tilt);
+            return project(o.x + xx * S, o.y + yy * S, o.z + vz * S);
+          };
+          const paths = o.digit === 0 ? [zeroOuter, zeroInner] : [outline1];
+          const thickness = 0.29;
+          ctx.save();
+          ctx.lineJoin = "round";
+          ctx.lineCap = "round";
+          if (glassy && o.id % 14 === 0 && z < 1800) {
+            ctx.shadowBlur = 6;
+            ctx.shadowColor = "rgba(" + C + "," + fade * 0.45 + ")";
+          }
+          for (let p = 0; p < paths.length; p++) {
+            const path = paths[p],
+              front = path.map(q => P(q[0], q[1], -thickness)),
+              back = path.map(q => P(q[0], q[1], thickness));
+            ctx.lineWidth = clamp(front[0][2] * 1.25, 0.5, 2.5);
+            ctx.strokeStyle =
+              "rgba(" + C + "," + clamp(fade * 0.22, 0, 1) + ")";
+            ctx.beginPath();
+            back.forEach((v, i) =>
+              i ? ctx.lineTo(v[0], v[1]) : ctx.moveTo(v[0], v[1])
+            );
+            ctx.closePath();
+            ctx.stroke();
+            ctx.strokeStyle = "rgba(" + C + "," + fade * 0.42 + ")";
+            for (let j = 0; j < path.length; j += o.digit ? 2 : 3) {
+              ctx.beginPath();
+              ctx.moveTo(back[j][0], back[j][1]);
+              ctx.lineTo(front[j][0], front[j][1]);
+              ctx.stroke();
+            }
+            if (glassy && o.digit === 1 && p === 0) {
+              ctx.fillStyle = "rgba(" + C + "," + fade * 0.055 * light + ")";
+              ctx.beginPath();
+              front.forEach((v, i) =>
+                i ? ctx.lineTo(v[0], v[1]) : ctx.moveTo(v[0], v[1])
+              );
+              ctx.closePath();
+              ctx.fill();
+            }
+            ctx.strokeStyle =
+              "rgba(" +
+              C +
+              "," +
+              clamp(fade * (0.52 + energy * 0.45) * light, 0, 1) +
+              ")";
+            ctx.lineWidth = clamp(front[0][2] * 2, 0.5, 3.5);
+            ctx.beginPath();
+            front.forEach((v, i) =>
+              i ? ctx.lineTo(v[0], v[1]) : ctx.moveTo(v[0], v[1])
+            );
+            ctx.closePath();
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+        function coordinates(o, form) {
+          const i = o.id / N,
+            ang = i * Math.PI * 2 * 7 + o.phase * 0.14;
+          let x = o.x,
+            y = o.y,
+            z = o.z;
+          if (form === "ring") {
+            let a =
+                ((o.id % N) / N) * Math.PI * 2 * 3 +
+                T * (playing ? 0.006 : 0.002),
+              rad = 620 + Math.sin(o.id * 9) * 250;
+            x = Math.cos(a) * rad;
+            y = Math.sin(a) * rad * 0.42;
+            z = 1350 + Math.sin(a) * 420 + ((o.id % 6) - 3) * 80;
+          }
+          if (form === "helix") {
+            let a = i * 23 * Math.PI + T * (playing ? 0.022 : 0.006);
+            x = Math.cos(a) * (350 + Math.sin(o.phase) * 140);
+            y = (i - 0.5) * 1400;
+            z = 1320 + Math.sin(a) * 380 + (o.id % 2) * 130;
+          }
+          if (form === "burst") {
+            let a = i * 36 * Math.PI + o.phase;
+            x =
+              Math.cos(a) *
+              (500 + beat * 420 + volumeEnv * 280 + history * 370) *
+              o.noise;
+            y =
+              Math.sin(a) *
+              (420 + beat * 310 + volumeEnv * 230 + history * 260) *
+              o.noise;
+            z = 1300 + Math.sin(o.phase * 2 + i * 37) * 850;
+          }
+          return { x, y, z };
+        }
+        function getAudio() {
+          if (audio) return;
+          const A = window.AudioContext || window.webkitAudioContext;
+          if (!A) throw Error("浏览器不支持 Web Audio");
+          audio = new A();
+          analyser = audio.createAnalyser();
+          analyser.fftSize = 2048;
+          analyser.smoothingTimeConstant = 0.7;
+          data = new Uint8Array(analyser.frequencyBinCount);
+          timeData = new Uint8Array(analyser.fftSize);
+          analyser.connect(audio.destination);
+        }
+        function oscillator(freq, when, dur, kind, volume) {
+          const osc = audio.createOscillator(),
+            gain = audio.createGain();
+          osc.type = kind;
+          osc.frequency.setValueAtTime(freq, when);
+          gain.gain.setValueAtTime(0.00001, when);
+          gain.gain.exponentialRampToValueAtTime(volume, when + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.00001, when + dur);
+          osc.connect(gain);
+          gain.connect(analyser);
+          osc.start(when);
+          osc.stop(when + dur + 0.015);
+        }
+        function beatMusic() {
+          if (!demo || !audio || audio.state !== "running") return;
+          const at = audio.currentTime + 0.03,
+            phase = Math.floor(step / 32) % 4,
+            bassnotes = [55, 65.41, 73.42, 82.41, 49, 55, 65.41, 73.42],
+            notes = [220, 261.63, 329.63, 392, 440, 392, 293.66, 261.63];
+          oscillator(
+            bassnotes[Math.floor(step / 4) % 8],
+            at,
+            0.23,
+            "triangle",
+            phase === 2 ? 0.31 : 0.19
+          );
+          if (step % 2 === 0) oscillator(160, at, 0.04, "sine", 0.045);
+          if (step % 4 === 0)
+            oscillator(46, at, 0.17, "sine", phase === 2 ? 0.39 : 0.22);
+          if ((step % 4 === 2 || phase === 2) && step % 2 === 0)
+            oscillator(
+              notes[(step + phase) % 8],
+              at + 0.05,
+              0.24,
+              "sine",
+              0.036
+            );
+          step++;
+        }
+        function halt() {
+          playing = false;
+          demo = false;
+          pausedSource = null;
+          clearInterval(demoTimer);
+          demoTimer = null;
+          if (element) element.pause();
+          $("demo").textContent = "▶ 演示声景";
+          $("pause").textContent = "Ⅱ 暂停";
+          $("live").textContent = "IDLE";
+        }
+        $("demo").onclick = async () => {
+          try {
+            getAudio();
+            halt();
+            await audio.resume();
+            demo = true;
+            playing = true;
+            step = 0;
+            beatMusic();
+            demoTimer = setInterval(beatMusic, 250);
+            $("track").textContent =
+              "ORIGINAL SYNTHETIC SOUNDTRACK · GENERATED LIVE";
+            $("demo").textContent = "♫ 正在演奏";
+            $("center").classList.add("hidden");
+            $("live").textContent = "LIVE";
+            $("notice").textContent =
+              "实时合成演示声景 · 可暂停、继续 · 点击演示声景重新开始";
+          } catch (e) {
+            $("notice").textContent = "声音启动失败：" + e.message;
+          }
+        };
+        $("choose").onclick = () => $("file").click();
+        $("file").onchange = async e => {
+          const file = e.target.files[0];
+          if (!file) return;
+          try {
+            getAudio();
+            halt();
+            await audio.resume();
+            if (objectURL) URL.revokeObjectURL(objectURL);
+            objectURL = URL.createObjectURL(file);
+            if (!element) {
+              element = new Audio();
+              mediaNode = audio.createMediaElementSource(element);
+              mediaNode.connect(analyser);
+            }
+            element.src = objectURL;
+            await element.play();
+            playing = true;
+            $("track").textContent = "NOW PLAYING · " + file.name;
+            $("center").classList.add("hidden");
+            $("live").textContent = "LIVE";
+            $("notice").textContent =
+              "本地 MP3 播放中 · 支持暂停、继续与进度跳转";
+            element.onended = halt;
+          } catch (err) {
+            $("notice").textContent = "音频播放失败：" + err.message;
+          }
+        };
+        $("pause").onclick = async () => {
+          try {
+            if (playing) {
+              if (demo) {
+                // Suspend the audio clock and stop new beat scheduling without discarding the sequence position.
+                clearInterval(demoTimer);
+                demoTimer = null;
+                await audio.suspend();
+                pausedSource = "demo";
+              } else if (element) {
+                element.pause();
+                pausedSource = "file";
+              }
+              playing = false;
+              $("pause").textContent = "▶ 继续";
+              $("live").textContent = "PAUSED";
+              $("notice").textContent = "已暂停 · 点击「继续」从当前位置恢复";
+            } else if (pausedSource === "demo") {
+              await audio.resume();
+              demo = true;
+              playing = true;
+              pausedSource = null;
+              // Continue on the next beat rather than resetting the synthesized composition.
+              beatMusic();
+              demoTimer = setInterval(beatMusic, 250);
+              $("pause").textContent = "Ⅱ 暂停";
+              $("live").textContent = "LIVE";
+              $("notice").textContent = "演示声景已继续";
+            } else if (pausedSource === "file" && element) {
+              await audio.resume();
+              await element.play();
+              playing = true;
+              pausedSource = null;
+              $("pause").textContent = "Ⅱ 暂停";
+              $("live").textContent = "LIVE";
+              $("notice").textContent = "本地音乐已继续";
+            } else {
+              $("notice").textContent = "请先点击「演示声景」或选择本地 MP3";
+            }
+          } catch (err) {
+            $("notice").textContent = "暂停/继续失败：" + err.message;
+          }
+        };
+        $("mode").onclick = () => {
+          story = !story;
+          $("mode").textContent = "音乐叙事 " + (story ? "✓" : "—");
+          $("mode").classList.toggle("active", story);
+        };
+        $("look").onclick = () => {
+          glassy = !glassy;
+          $("look").textContent = "视觉：" + (glassy ? "晶体" : "霓虹");
+        };
+        $("orbit").onclick = () => {
+          autoCamera = !autoCamera;
+          $("orbit").textContent = "自动镜头 " + (autoCamera ? "✓" : "—");
+        };
+        $("snapshot").onclick = () => {
+          const a = document.createElement("a");
+          a.href = canvas.toDataURL("image/png");
+          a.download = "BINARY_V3_" + Date.now() + ".png";
+          a.click();
+        };
+        canvas.onpointerdown = e => {
+          drag = { x: e.clientX, y: e.clientY, rx, ry };
+          autoCamera = false;
+          $("orbit").textContent = "自动镜头 —";
+          canvas.setPointerCapture(e.pointerId);
+        };
+        canvas.onpointermove = e => {
+          if (drag) {
+            ry = clamp(drag.ry + ((e.clientX - drag.x) / W) * 0.65, -0.5, 0.5);
+            rx = clamp(drag.rx + ((e.clientY - drag.y) / H) * 0.5, -0.3, 0.3);
+          }
+        };
+        canvas.onpointerup = canvas.onpointercancel = () => (drag = null);
+        $("progress").onclick = e => {
+          if (demo || !element || !isFinite(element.duration)) return;
+          const r = $("progress").getBoundingClientRect();
+          element.currentTime =
+            clamp((e.clientX - r.left) / r.width, 0, 1) * element.duration;
+        };
+        let lastBand = 0,
+          quietSince = 0;
+        function analyze() {
+          if (playing && analyser) {
+            analyser.getByteFrequencyData(data);
+            let calc = (a, b) => {
+              let sum = 0;
+              for (let i = a; i < b; i++) sum += data[i];
+              return sum / Math.max(1, b - a) / 255;
+            };
+            // Low ranges use narrow bins: a broad average hides real bass transients.
+            const rawBass = calc(2, 15),
+              rawMids = calc(15, 110),
+              rawHigh = calc(110, 400);
+            bass = mix(bass, rawBass, 1 - Math.pow(0.6, dt));
+            mids = mix(mids, rawMids, 1 - Math.pow(0.7, dt));
+            treble = mix(treble, rawHigh, 1 - Math.pow(0.7, dt));
+            const current = clamp(
+              rawBass * 0.56 + rawMids * 0.34 + rawHigh * 0.1,
+              0,
+              1
+            );
+            prevEnergy = energy;
+            energy = mix(energy, current, 1 - Math.pow(0.87, dt));
+            volumeEnv = mix(
+              volumeEnv,
+              clamp(current * 2.5, 0, 1),
+              1 - Math.pow(0.77, dt)
+            );
+            const rise = Math.max(0, rawBass - lowPrevious);
+            lowPrevious = mix(lowPrevious, rawBass, 0.18);
+            flux = mix(flux, rise, 0.2);
+            beatAverage = mix(beatAverage, rise, 0.04);
+            const threshold = Math.max(0.025, beatAverage * 2.1);
+            if (
+              (rise > threshold || current - prevEnergy > 0.045) &&
+              T - beatHold > 10
+            ) {
+              beat = 1;
+              beatHold = T;
+            } else beat *= Math.pow(0.87, dt);
+            history = mix(history, energy, 0.003);
+            if (T - segmentAt > 80) {
+              let next =
+                energy < 0.09
+                  ? "静谧"
+                  : energy > 0.22 || (beat > 0.85 && history > 0.16)
+                    ? "爆发"
+                    : energy > 0.125
+                      ? "漂移"
+                      : "回落";
+              if (next !== segment) {
+                segment = next;
+                segmentAt = T;
+              }
+            }
+          } else {
+            bass = mix(bass, 0.11 + 0.04 * Math.sin(T * 0.014), 0.02);
+            mids = mix(mids, 0.08 + 0.025 * Math.sin(T * 0.022), 0.02);
+            treble = mix(treble, 0.045, 0.02);
+            beat *= Math.pow(0.9, dt);
+            energy = mix(energy, 0.075, 0.02);
+            volumeEnv *= 0.92;
+            lowPrevious *= 0.95;
+          }
+          if (Math.floor(T / 5) !== Math.floor((T - dt) / 5)) {
+            if (playing && !demo && element && isFinite(element.duration))
+              $("progressFill").style.width =
+                (100 * element.currentTime) / element.duration + "%";
+            else if (demo)
+              $("progressFill").style.width = ((step % 128) / 128) * 100 + "%";
+            $("bar0").style.width = clamp(bass * 340, 5, 100) + "%";
+            $("bar1").style.width = clamp(mids * 430, 5, 100) + "%";
+            $("bar2").style.width = clamp(treble * 550, 5, 100) + "%";
+          }
+          let requested = $("formationSelect").value;
+          if (requested !== "auto") activeFormation = requested;
+          else if (story)
+            activeFormation =
+              segment === "静谧"
+                ? "drift"
+                : segment === "漂移"
+                  ? "helix"
+                  : segment === "爆发"
+                    ? "burst"
+                    : "ring";
+          else activeFormation = "drift";
+          if (Math.floor(T / 15) !== Math.floor((T - dt) / 15)) {
+            $("mood").textContent = "STATE : " + (playing ? segment : "预览");
+            $("formation").textContent =
+              "FORMATION : " +
+              {
+                drift: "DRIFT",
+                ring: "ORBIT",
+                helix: "HELIX",
+                burst: "SUPERNOVA",
+              }[activeFormation];
+            $("metrics").textContent =
+              "ENERGY " +
+              Math.round(energy * 100) +
+              " / ONSET " +
+              Math.round(beat * 100) +
+              " / BASS " +
+              Math.round(bass * 100);
+          }
+        }
+        function frame(now) {
+          dt = tm ? clamp((now - tm) / 16.667, 0.5, 2.4) : 1;
+          tm = now;
+          T += dt;
+          analyze();
+          if (autoCamera) {
+            ry = 0.09 * Math.sin(T * 0.0019);
+            rx = 0.055 * Math.sin(T * 0.0012);
+          }
+          ctx.fillStyle = "rgba(2,5,15," + (1 - Math.pow(0.73, dt)) + ")";
+          ctx.fillRect(0, 0, W, H);
+          const palette = glassy ? [98, 230, 216] : [170, 150, 251],
+            c = palette.join(","),
+            cx = W * 0.5,
+            cy = H * 0.45;
+          let glow = ctx.createRadialGradient(
+            cx,
+            cy,
+            0,
+            cx,
+            cy,
+            Math.max(W, H) * 0.65
+          );
+          glow.addColorStop(
+            0,
+            "rgba(" + c + "," + (0.047 + energy * 0.1) + ")"
+          );
+          glow.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, 0, W, H);
+          if (beat > 0.15) {
+            ctx.beginPath();
+            ctx.ellipse(
+              cx,
+              cy,
+              90 + (1 - beat) * 420,
+              38 + (1 - beat) * 200,
+              0,
+              0,
+              Math.PI * 2
+            );
+            ctx.strokeStyle = "rgba(" + c + "," + beat * 0.22 + ")";
+            ctx.lineWidth = 1 + beat * 2;
+            ctx.stroke();
+          }
+          speed = playing ? 5 + volumeEnv * 15 + beat * 8 : 1.15;
+          const tmp = [];
+          for (let o of objects) {
+            // Keep original world coordinates as anchors instead of feeding transformed positions
+            // back to the next frame. Otherwise formation morphing stalls in place.
+            if (activeFormation === "drift") {
+              o.z -= speed * o.noise * dt;
+              if (o.z < 220) {
+                o.z = rnd(2750, 3200);
+                o.x = rnd(-1050, 1050);
+                o.y = rnd(-700, 700);
+              }
+            }
+            const target = coordinates(o, activeFormation);
+            const k =
+              1 -
+              Math.pow(1 - (activeFormation === "drift" ? 0.13 : 0.035), dt);
+            if (!o.drawPos) o.drawPos = { x: o.x, y: o.y, z: o.z };
+            o.drawPos.x = mix(o.drawPos.x, target.x, k);
+            o.drawPos.y = mix(o.drawPos.y, target.y, k);
+            o.drawPos.z = mix(o.drawPos.z, target.z, k);
+            const sway = playing ? 18 + volumeEnv * 100 : 8;
+            const angle = o.phase + T * (playing ? 0.026 : 0.007);
+            tmp.push({
+              o,
+              p: {
+                x: o.drawPos.x + Math.sin(angle) * sway,
+                y: o.drawPos.y + Math.cos(angle * 0.71) * sway * 0.7,
+                z: o.drawPos.z + Math.sin(angle * 0.58) * sway * 1.6,
+              },
+            });
+          }
+          tmp.sort((a, b) => b.p.z - a.p.z);
+          for (const item of tmp) {
+            const p = item.p,
+              o = item.o,
+              original = [o.x, o.y, o.z];
+            o.x = p.x;
+            o.y = p.y;
+            o.z = p.z;
+            renderDigit(o);
+            [o.x, o.y, o.z] = original;
+          }
+          requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+      })();
+    </script>
+    <script type="module" src="./language.js"></script>
+  </body>
+</html>
